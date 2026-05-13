@@ -96,6 +96,29 @@ const resolveExecutablePath = (operatingSystemPlatform, processId, commandLine) 
 	return extractExecutablePath(commandLine);
 };
 
+const extractCommandArguments = (commandLine, executablePath) => {
+	if (!commandLine) {
+		return '';
+	}
+
+	const trimmedCommandLine = commandLine.trim();
+
+	if (trimmedCommandLine.startsWith('"')) {
+		const quotedPathMatch = trimmedCommandLine.match(/^"([^"]+)"\s*(.*)$/);
+		return quotedPathMatch ? quotedPathMatch[2].trim() : '';
+	}
+
+	if (executablePath && trimmedCommandLine.startsWith(executablePath)) {
+		const remainingCommandLine = trimmedCommandLine.slice(executablePath.length);
+		if (remainingCommandLine === '' || /\s/.test(remainingCommandLine[0])) {
+			return remainingCommandLine.trim();
+		}
+	}
+
+	const firstWhitespaceIndex = trimmedCommandLine.search(/\s/);
+	return firstWhitespaceIndex === -1 ? '' : trimmedCommandLine.slice(firstWhitespaceIndex + 1).trim();
+};
+
 // Parse and validate numeric field with fallback
 const parseNumericField = (fieldValue, parserFunction = Number.parseInt, defaultValue = 0) => {
 	if (!fieldValue) {
@@ -141,6 +164,7 @@ const parseProcessFields = ({processId, parentProcessId, userId, cpuUsage, memor
 		path: resolvedExecutablePath,
 		startTime: makeStartTime(startTimeString),
 		cmd: command || '',
+		args: extractCommandArguments(command, resolvedExecutablePath),
 	};
 };
 
